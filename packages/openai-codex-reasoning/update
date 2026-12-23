@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+
+repo=https://github.com/openai/codex
+version=$(git ls-remote --refs --tags "$repo" 'rust-v*' | sed -n 's#.*refs/tags/rust-v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -V | tail -1)
+[ -n "$version" ] || { echo "no released version found" >&2; exit 1; }
+
+commit=$(git ls-remote "$repo" "refs/tags/rust-v$version^{}" "refs/tags/rust-v$version" | sort -k2 -r | head -1 | cut -f1)
+[[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "no commit for $version" >&2; exit 1; }
+
+known=$(sed -n 's/^pkgver=//p' PKGBUILD)
+release=$(sed -n 's/^pkgrel=//p' PKGBUILD)
+[ "$commit" != "$(sed -n "s/^_upstream_commit='\(.*\)'/\1/p" PKGBUILD)" ] || exit 0
+if [ "$version" = "$known" ]; then release=$((release + 1)); else release=1; fi
+sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=$release/; s/^_upstream_commit=.*/_upstream_commit='$commit'/" PKGBUILD

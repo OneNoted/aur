@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+
+name=${1:?usage: build NAME OUTPUT_FOLDER, as root in archlinux:base-devel}
+out=${2:?usage: build NAME OUTPUT_FOLDER, as root in archlinux:base-devel}
+here=$(cd "$(dirname "$0")/.." && pwd)
+folder="$here/packages/$name"
+
+extra=()
+[ ! -e "$folder/with" ] || mapfile -t extra < "$folder/with"
+pacman -Syu --noconfirm --needed git namcap "${extra[@]}"
+id build >/dev/null 2>&1 || useradd -m build
+work=/home/build/$name
+rm -rf "$work"
+mkdir -p "$work" "$out"
+"$here/scripts/files" "$folder" | while read -r file; do
+  install -Dm644 "$folder/$file" "$work/$file"
+  install -Dm644 "$folder/$file" "$out/$file"
+done
+chown -R build "$work"
+cd "$work"
+
+as_build() { runuser -u build -- env HOME=/home/build "$@"; }
+as_build makepkg --printsrcinfo > "$out/.SRCINFO"
+sed -nE 's/^\t(make|check)?depends = ([^<>=:]+).*/\2/p' "$out/.SRCINFO" | xargs -r pacman -S --noconfirm --needed --asdeps
+as_build makepkg --noconfirm
+version=$(sed -n 's/^\tpkgver = //p' "$out/.SRCINFO")
+
+namcap PKGBUILD ./*.pkg.tar.zst || true
+pacman -U --noconfirm ./*.pkg.tar.zst
+as_build "$folder/test" "$version"
+pacman -R --noconfirm "$name"
+echo "$name $version is ready"

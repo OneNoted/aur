@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+
+name=${1:?usage: publish NAME READY_FOLDER [GIT_REMOTE]}
+ready=$(cd "${2:?usage: publish NAME READY_FOLDER [GIT_REMOTE]}" && pwd)
+remote=${3:-ssh://aur@aur.archlinux.org/$name.git}
+here=$(cd "$(dirname "$0")/.." && pwd)
+
+if [ -e "$here/packages/$name/hold" ]; then echo "$name: on hold. $(cat "$here/packages/$name/hold")"; exit 0; fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+git clone -q "$remote" "$work/aur"
+find "$work/aur" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -r {} +
+cp -R "$ready/." "$work/aur/"
+cd "$work/aur"
+git add -A
+if git diff --cached --quiet; then echo "$name: the AUR already has this"; exit 0; fi
+
+version="$(sed -n 's/^\tpkgver = //p' .SRCINFO)-$(sed -n 's/^\tpkgrel = //p' .SRCINFO)"
+git -c user.name="Jonatan Jonasson" -c user.email="notes@madeingotland.com" commit -qm "Update to $version"
+git push -q origin HEAD:master
+echo "$name: published $version"

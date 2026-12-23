@@ -1,0 +1,5 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$1"
+find . -type f ! -name update ! -name test ! -name with ! -name hold ! -name .SRCINFO -printf '%P\n' | sort

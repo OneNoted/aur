@@ -1,0 +1,48 @@
+# AUR packages
+
+The source of every package OneNoted publishes to the
+[Arch User Repository](https://aur.archlinux.org).
+
+| Package | What it installs |
+| --- | --- |
+| [grayscale-bin](https://aur.archlinux.org/packages/grayscale-bin) | [Grayscale](https://github.com/OneNoted/grayscale), a native Tailscale app. On hold until 0.2.0 |
+| [openai-codex-reasoning](https://aur.archlinux.org/packages/openai-codex-reasoning) | [Codex CLI](https://github.com/openai/codex) with raw reasoning traces turned on |
+
+## How a package gets published
+
+Every four hours, and on every push to `main`, one workflow:
+
+1. runs each package's `update`, which looks for a new upstream release;
+2. compares the result with what the AUR has, and stops there if nothing differs;
+3. builds what changed in a clean Arch container, installs it, runs its `test` and removes it;
+4. pushes the packages that passed to the AUR, and commits the new version here.
+
+One package failing doesn't hold up the others. The builds never see the AUR
+key, and what gets published is set aside before any upstream code runs.
+
+Pull requests go through the same build without publishing. To rebuild a
+package that hasn't changed, run the workflow by hand and name it.
+
+## Adding a package
+
+Make a folder in `packages/` with the AUR package's name:
+
+| File | What it's for |
+| --- | --- |
+| `PKGBUILD` | The package. `.SRCINFO` is made for you |
+| `update` | Edits `PKGBUILD` when upstream has a new release, and otherwise does nothing |
+| `test` | Runs with the package installed, and gets the version as its argument |
+| `with` | Optional. Extra packages the test needs, one per line |
+| `hold` | Optional. Builds the package but doesn't publish it. Holds the reason |
+
+Anything else in the folder, such as a patch, is published next to the `PKGBUILD`.
+
+Try it before you push:
+
+```sh
+podman run --rm -v "$PWD:/aur:ro" -v /tmp/ready:/ready archlinux:base-devel /aur/scripts/build NAME /ready
+```
+
+## License
+
+[0BSD](LICENSE), like the AUR asks for. Patches keep the license of the project they change.

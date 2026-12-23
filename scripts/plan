@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+only=${ONLY:-}
+event=${EVENT:-push}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+planned=()
+failed=
+
+for folder in packages/*/; do
+  name=$(basename "$folder")
+  [ -z "$only" ] || [ "$only" = "$name" ] || continue
+  if [ "$event" = schedule ] && [ -e "$folder/hold" ]; then echo "$name: on hold" >&2; continue; fi
+  if ! (cd "$folder" && ./update) >&2; then echo "$name: could not look for a new version" >&2; failed=1; continue; fi
+
+  git clone -q --depth 1 "https://aur.archlinux.org/$name.git" "$work/$name" 2>/dev/null || { echo "$name: the AUR did not answer" >&2; failed=1; continue; }
+  if [ -z "$only" ] && scripts/files "$folder" | (while read -r file; do cmp -s "$folder/$file" "$work/$name/$file" || exit 1; done); then
+    echo "$name: up to date" >&2
+  else
+    echo "$name: $(sed -n 's/^pkgver=//p' "$folder/PKGBUILD")-$(sed -n 's/^pkgrel=//p' "$folder/PKGBUILD")" >&2
+    planned+=("$name")
+  fi
+done
+
+if [ ${#planned[@]} -eq 0 ]; then echo '[]'; else printf '%s\n' "${planned[@]}" | jq -Rsc 'split("\n") | map(select(. != ""))'; fi
+[ -z "$failed" ] || touch "${FAILED:-/dev/null}"

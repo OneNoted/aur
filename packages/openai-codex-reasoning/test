@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+
+grep -qF "$1" <<<"$(codex --version)"
+codex-exec --help >/dev/null
+test -x /usr/bin/codex-linux-sandbox
