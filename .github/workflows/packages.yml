@@ -49,3 +49,4 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       package: ${{ matrix.package }}
+    secrets: inherit

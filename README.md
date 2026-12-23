@@ -12,10 +12,10 @@ The source of every package OneNoted publishes to the
 
 Every four hours, and on every push to `main`, one workflow looks at all packages. For each one it:
 
-1. runs each package's `update`, which looks for a new upstream release;
+1. runs its `update`, which looks for a new upstream release;
 2. compares the result with what the AUR has, and stops there if nothing differs;
-3. builds what changed in a clean Arch container, installs it, runs its `test` and removes it;
-4. pushes the packages that passed to the AUR, and commits the new version here.
+3. builds it in a clean Arch container, installs it, runs its `test` and removes it;
+4. pushes it to the AUR if it passed, and commits the new version here.
 
 Every package is built and published on its own, so a slow or failing one doesn't hold up the others. The builds never see the AUR
 key, and what gets published is set aside before any upstream code runs.
