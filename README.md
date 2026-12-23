@@ -10,14 +10,14 @@ The source of every package OneNoted publishes to the
 
 ## How a package gets published
 
-Every four hours, and on every push to `main`, one workflow:
+Every four hours, and on every push to `main`, one workflow looks at all packages. For each one it:
 
 1. runs each package's `update`, which looks for a new upstream release;
 2. compares the result with what the AUR has, and stops there if nothing differs;
 3. builds what changed in a clean Arch container, installs it, runs its `test` and removes it;
 4. pushes the packages that passed to the AUR, and commits the new version here.
 
-One package failing doesn't hold up the others. The builds never see the AUR
+Every package is built and published on its own, so a slow or failing one doesn't hold up the others. The builds never see the AUR
 key, and what gets published is set aside before any upstream code runs.
 
 Pull requests go through the same build without publishing. To rebuild a

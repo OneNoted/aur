@@ -15,8 +15,6 @@ on:
 permissions:
   contents: read
 
-concurrency: packages-${{ github.ref }}
-
 jobs:
   plan:
     name: Look for changes
@@ -38,74 +36,16 @@ jobs:
       - name: Report packages that could not be checked
         run: test ! -e "$RUNNER_TEMP/failed"
 
-  build:
-    name: Build ${{ matrix.package }}
+  package:
+    name: ${{ matrix.package }}
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.packages != '' && needs.plan.outputs.packages != '[]' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
         package: ${{ fromJSON(needs.plan.outputs.packages) }}
-    env:
-      PACKAGE: ${{ matrix.package }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: cd "packages/$PACKAGE" && ./update
-      - name: Add swap
-        run: sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap && df -h /
-      - run: touch "packages/$PACKAGE/env" && docker run --rm --env-file "packages/$PACKAGE/env" -v "$PWD:/aur:ro" -v "$RUNNER_TEMP/ready:/ready" archlinux:base-devel /aur/scripts/build "$PACKAGE" /ready
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ready-${{ matrix.package }}
-          path: ${{ runner.temp }}/ready
-          include-hidden-files: true
-          if-no-files-found: error
-
-  publish:
-    name: Publish
-    needs: [plan, build]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.plan.outputs.packages != '' && needs.plan.outputs.packages != '[]' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: aur
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: ready-*
-          path: ${{ runner.temp }}/ready
-      - name: Publish to the AUR
-        env:
-          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-        run: |
-          install -dm700 ~/.ssh
-          install -m600 scripts/known_hosts ~/.ssh/known_hosts
-          (umask 077; printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519)
-          unset AUR_SSH_PRIVATE_KEY
-          failed=0
-          for ready in "$RUNNER_TEMP"/ready/ready-*/; do
-            [ -d "$ready" ] || continue
-            name=$(basename "$ready")
-            scripts/publish "${name#ready-}" "$ready" || failed=1
-          done
-          rm ~/.ssh/id_ed25519
-          exit "$failed"
-      - name: Keep the new versions
-        if: ${{ !cancelled() }}
-        run: |
-          for ready in "$RUNNER_TEMP"/ready/ready-*/; do
-            [ -d "$ready" ] || continue
-            name=$(basename "$ready")
-            rsync -r --exclude .SRCINFO "$ready" "packages/${name#ready-}/"
-          done
-          git add packages
-          git diff --cached --quiet && exit 0
-          changed=$(git diff --cached --name-only | cut -d/ -f2 | sort -u | paste -sd, | sed 's/,/, /g')
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Update $changed"
-          git push -q origin HEAD:main
+    uses: ./.github/workflows/package.yml
+    with:
+      package: ${{ matrix.package }}
