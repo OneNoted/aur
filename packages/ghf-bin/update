@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+
+repo=https://github.com/OneNoted/ghf
+version=$(git ls-remote --refs --tags "$repo" 'v*' | sed -n 's#.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -V | tail -1)
+[ -n "$version" ] || { echo "no released version found" >&2; exit 1; }
+[ "$version" != "$(sed -n 's/^pkgver=//p' PKGBUILD)" ] || exit 0
+
+sums=$(curl -fsSL --retry 3 "$repo/releases/download/v$version/SHA256SUMS")
+for arch in x86_64 aarch64; do
+  digest=$(sed -n "s/^\([0-9a-f]\{64\}\)  ghf-$version-$arch-unknown-linux-gnu\.tar\.gz$/\1/p" <<<"$sums")
+  [ -n "$digest" ] || { echo "no $arch digest for $version yet" >&2; exit 1; }
+  sed -i "s/^sha256sums_$arch=.*/sha256sums_$arch=('$digest')/" PKGBUILD
+done
+sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/" PKGBUILD

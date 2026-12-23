@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+[ "$(ghf --version)" = "$1" ]
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/tests"
+printf 'def test_a():\n    pass\n' > "$work/tests/test_a.py"
+git -C "$work" init -q
+git -C "$work" add .
+git -C "$work" -c user.name=ghf -c user.email=ghf@example.com commit -qm "Add a test"
+grep -q '1 test looks useless' <<<"$(ghf "$work" HEAD --tests)"
