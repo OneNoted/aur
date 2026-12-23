@@ -55,7 +55,9 @@ jobs:
         with:
           persist-credentials: false
       - run: cd "packages/$PACKAGE" && ./update
-      - run: docker run --rm -v "$PWD:/aur:ro" -v "$RUNNER_TEMP/ready:/ready" archlinux:base-devel /aur/scripts/build "$PACKAGE" /ready
+      - name: Add swap
+        run: sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap && df -h /
+      - run: touch "packages/$PACKAGE/env" && docker run --rm --env-file "packages/$PACKAGE/env" -v "$PWD:/aur:ro" -v "$RUNNER_TEMP/ready:/ready" archlinux:base-devel /aur/scripts/build "$PACKAGE" /ready
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ready-${{ matrix.package }}

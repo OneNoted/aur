@@ -33,6 +33,7 @@ Make a folder in `packages/` with the AUR package's name:
 | `update` | Edits `PKGBUILD` when upstream has a new release, and otherwise does nothing |
 | `test` | Runs with the package installed, and gets the version as its argument |
 | `with` | Optional. Extra packages the test needs, one per line |
+| `env` | Optional. Environment for the test build only, such as less optimisation for a big package. People who install it get the full build |
 | `hold` | Optional. Builds the package but doesn't publish it. Holds the reason |
 
 Anything else in the folder, such as a patch, is published next to the `PKGBUILD`.
