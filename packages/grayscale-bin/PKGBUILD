@@ -1,7 +1,7 @@
 # Maintainer: Jonatan Jonasson <notes@madeingotland.com>
 
 pkgname=grayscale-bin
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Native Tailscale app with exit nodes, Mullvad, shared folders, services and notifications'
 arch=('x86_64')
@@ -32,7 +32,7 @@ provides=('grayscale')
 conflicts=('grayscale')
 options=('!debug')
 source=("$url/releases/download/v$pkgver/grayscale-$pkgver-linux-x86_64.tar.gz")
-sha256sums=('562c3ddde634a6736b27c0ce8c7e9913f6c05c37f64a1b1121e8a1e342f66d37')
+sha256sums=('df99e3eacca4cd7b099b9ed742f125cf4079e8595ddd24866095b2d80e02e36f')
 
 package() {
   cd "grayscale-$pkgver-linux-x86_64"
