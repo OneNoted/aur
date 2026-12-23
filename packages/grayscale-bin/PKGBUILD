@@ -3,7 +3,7 @@
 pkgname=grayscale-bin
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Native Tailscale app with devices, exit nodes, Taildrop, Serve and network checks'
+pkgdesc='Native Tailscale app with exit nodes, Mullvad, shared folders, services and notifications'
 arch=('x86_64')
 url='https://github.com/OneNoted/grayscale'
 license=('MIT' 'OFL-1.1')
@@ -13,6 +13,7 @@ depends=(
   'glibc'
   'harfbuzz'
   'hicolor-icon-theme'
+  'libgcc'
   'libxcb'
   'libxkbcommon'
   'tailscale'
@@ -23,6 +24,8 @@ depends=(
 )
 optdepends=(
   'glib2: open links, files and folders'
+  'openssh: open a terminal on another device'
+  'xdg-terminal-exec: open a terminal on another device'
   'xdg-utils: open links and files without glib2'
 )
 provides=('grayscale')
@@ -35,7 +38,6 @@ package() {
   cd "grayscale-$pkgver-linux-x86_64"
 
   install -Dm755 dist/grayscale "$pkgdir/usr/lib/grayscale/grayscale"
-  install -Dm755 dist/lib/libwgpu_native.so "$pkgdir/usr/lib/grayscale/lib/libwgpu_native.so"
   install -Dm644 -t "$pkgdir/usr/lib/grayscale/fonts" dist/fonts/*.ttf
   install -d "$pkgdir/usr/bin"
   ln -s /usr/lib/grayscale/grayscale "$pkgdir/usr/bin/grayscale"
