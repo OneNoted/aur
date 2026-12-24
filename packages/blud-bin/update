@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+
+repo=https://github.com/OneNoted/blud
+version=$(git ls-remote --refs --tags "$repo" 'v*' | sed -n 's#.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -V | tail -1)
+[ -n "$version" ] || { echo "no released version found" >&2; exit 1; }
+[ "$version" != "$(sed -n 's/^pkgver=//p' PKGBUILD)" ] || exit 0
+
+digest=$(curl -fsSL --retry 3 "$repo/releases/download/v$version/blud-$version-linux-x86_64.tar.gz.sha256" | cut -d' ' -f1)
+[[ $digest =~ ^[0-9a-f]{64}$ ]] || { echo "no digest for $version yet" >&2; exit 1; }
+sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/; s/^sha256sums=.*/sha256sums=('$digest')/" PKGBUILD

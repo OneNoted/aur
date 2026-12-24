@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+
+[ "$(blud --version)" = "blud $1" ]
+desktop-file-validate /usr/share/applications/blud.desktop
+
+cd "$(mktemp -d)"
+BLUD_DEMO=1 blud --headless-render look.png --frames 8
+[ "$(stat -c %s look.png)" -gt 20000 ]

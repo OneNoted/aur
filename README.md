@@ -6,6 +6,7 @@ The source of every package OneNoted publishes to the
 | Package | What it installs |
 | --- | --- |
 | [ghf-bin](https://aur.archlinux.org/packages/ghf-bin) | [ghf](https://github.com/OneNoted/ghf), which counts a repository's code and finds its useless tests |
+| [blud-bin](https://aur.archlinux.org/packages/blud-bin) | [blud](https://github.com/OneNoted/blud), an unofficial native app for T3 Code |
 | [grayscale-bin](https://aur.archlinux.org/packages/grayscale-bin) | [Grayscale](https://github.com/OneNoted/grayscale), a native Tailscale app |
 | [openai-codex-reasoning](https://aur.archlinux.org/packages/openai-codex-reasoning) | [Codex CLI](https://github.com/openai/codex) with raw reasoning traces turned on |
 
