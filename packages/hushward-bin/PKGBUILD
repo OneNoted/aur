@@ -1,0 +1,18 @@
+pkgname=hushward-bin
+pkgdesc='Microphone noise suppression for PipeWire, powered by NVIDIA RE-USE'
+arch=('x86_64')
+url='https://github.com/OneNoted/hushward'
+license=('MIT' 'Apache-2.0')
+depends=('curl' 'glibc' 'libgcc' 'libpulse' 'pipewire-audio' 'pipewire-pulse' 'vulkan-icd-loader')
+optdepends=('vulkan-driver: run on the GPU')
+provides=('hushward')
+conflicts=('hushward')
+options=('!debug')
+source=("$url/releases/download/v$pkgver/hushward-$pkgver-linux-x86_64.tar.gz")
+
+package() {
+  cd "hushward-$pkgver-linux-x86_64"
+  install -Dm755 hushward "$pkgdir/usr/bin/hushward"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" hushward.service
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE licenses/*
+}
