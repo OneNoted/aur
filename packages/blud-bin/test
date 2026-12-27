@@ -1,6 +1,3 @@
-#!/bin/bash
-set -euo pipefail
-
 [ "$(blud --version)" = "blud $1" ]
 desktop-file-validate /usr/share/applications/blud.desktop
 

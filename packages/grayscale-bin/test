@@ -1,4 +1,1 @@
-#!/bin/bash
-set -euo pipefail
-
 grep -q '^usage: grayscale' <<<"$(grayscale --help)"

@@ -1,0 +1,3 @@
+taskersctl --help >/dev/null
+desktop-file-validate /usr/share/applications/dev.taskers.app.desktop
+[ -z "$(ldd /opt/taskers/bin/taskers | grep 'not found')" ]

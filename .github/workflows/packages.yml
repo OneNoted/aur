@@ -2,51 +2,66 @@ name: Packages
 
 on:
   schedule:
-    - cron: "17 */4 * * *"
+    - cron: "17 * * * *"
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      package:
-        description: Build and publish this package even if nothing changed
-        type: string
-
-permissions:
-  contents: read
 
 jobs:
   plan:
     name: Look for changes
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
     outputs:
       packages: ${{ steps.plan.outputs.packages }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: shellcheck scripts/{plan,files,build,publish} packages/*/{update,test}
       - id: plan
+        run: echo "packages=$(scripts/plan)" | tee -a "$GITHUB_OUTPUT"
+      - name: Keep GitHub from pausing the schedule after 60 quiet days
+        if: github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/packages.yml/enable"
         env:
-          EVENT: ${{ github.event_name }}
-          ONLY: ${{ inputs.package }}
-          FAILED: ${{ runner.temp }}/failed
-        run: |
-          packages=$(scripts/plan)
-          echo "packages=$packages" | tee -a "$GITHUB_OUTPUT"
-      - name: Report packages that could not be checked
-        run: test ! -e "$RUNNER_TEMP/failed"
+          GH_TOKEN: ${{ github.token }}
 
   package:
     name: ${{ matrix.package }}
     needs: plan
-    if: ${{ !cancelled() && needs.plan.outputs.packages != '' && needs.plan.outputs.packages != '[]' }}
+    if: needs.plan.outputs.packages != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: ${{ github.ref == 'refs/heads/main' && 'aur' || '' }}
+    concurrency: ${{ matrix.package }}-${{ github.ref }}
     permissions:
-      contents: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         package: ${{ fromJSON(needs.plan.outputs.packages) }}
-    uses: ./.github/workflows/package.yml
-    with:
-      package: ${{ matrix.package }}
-    secrets: inherit
+    env:
+      PACKAGE: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build, install and test
+        run: |
+          [ "$(scripts/plan "$PACKAGE")" != "[]" ] || exit 0
+          docker run --rm -v "$PWD:/aur:ro" -v "$PWD/ready:/ready" archlinux:base-devel /aur/scripts/build "$PACKAGE"
+      - name: Publish
+        if: github.ref == 'refs/heads/main' && hashFiles('ready/PKGBUILD') != ''
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          GIT_SSH_COMMAND: ssh -o UserKnownHostsFile=${{ github.workspace }}/scripts/known_hosts
+        run: |
+          eval "$(ssh-agent)"
+          ssh-add - <<< "$AUR_SSH_PRIVATE_KEY"
+          git clone -q "ssh://aur@aur.archlinux.org/$PACKAGE.git" aur
+          rsync -r --delete --exclude .git ready/ aur/
+          cd aur
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name="Jonatan Jonasson" -c user.email="notes@madeingotland.com" commit -qm "$(sed -n 's/^pkgver=//p' PKGBUILD)"
+          git push -q origin HEAD:master

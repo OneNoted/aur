@@ -1,0 +1,17 @@
+pkgname=whispers-bin
+pkgdesc='Local speech-to-text dictation for Wayland'
+arch=('x86_64')
+url='https://github.com/OneNoted/whispers'
+license=('MIT')
+depends=('bzip2' 'curl' 'glibc' 'libgcc' 'pipewire-audio' 'quickshell' 'tar' 'wl-clipboard' 'wtype')
+optdepends=('libnotify: show the status without Quickshell')
+provides=('whispers')
+conflicts=('whispers' 'whispers-cuda-bin' 'whispers-vulkan-bin')
+replaces=('whispers-cuda-bin' 'whispers-vulkan-bin')
+options=('!debug')
+source=("$url/releases/download/v$pkgver/whispers-$pkgver-x86_64-unknown-linux-gnu.tar.gz")
+
+package() {
+  cp -r "whispers-$pkgver-x86_64-unknown-linux-gnu" "$pkgdir/usr"
+  mv "$pkgdir/usr/share/licenses/"{whispers,$pkgname}
+}

@@ -1,0 +1,31 @@
+pkgname=taskers-bin
+pkgdesc='Agent-first terminal workspace'
+arch=('x86_64')
+url='https://github.com/OneNoted/taskers'
+license=('MIT')
+depends=('cairo' 'glib2' 'glibc' 'graphene' 'gtk4' 'hicolor-icon-theme' 'libadwaita' 'libgcc' 'libx11' 'webkitgtk-6.0' 'xz')
+optdepends=(
+  'niri: focus an existing Taskers window from desktop launches'
+  'xdg-desktop-portal-gtk: improve desktop portal support'
+)
+provides=('taskers')
+conflicts=('taskers')
+options=('!debug')
+source=(
+  "$url/releases/download/v$pkgver/taskers-linux-bundle-v$pkgver-x86_64-unknown-linux-gnu.tar.xz"
+  'taskers-entrypoint.sh'
+  'dev.taskers.app.desktop'
+  'taskers.svg'
+  'LICENSE'
+)
+
+package() {
+  install -d "$pkgdir/opt/taskers"
+  cp -r bin ghostty terminfo "$pkgdir/opt/taskers"
+  for program in taskers taskersctl taskers-terminald; do
+    install -Dm755 taskers-entrypoint.sh "$pkgdir/usr/bin/$program"
+  done
+  install -Dm644 -t "$pkgdir/usr/share/applications" dev.taskers.app.desktop
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" taskers.svg
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
+}

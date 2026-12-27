@@ -1,0 +1,1 @@
+grep -q 'data directory not found' <<<"$(script -qec prism-tui /dev/null </dev/null || true)"

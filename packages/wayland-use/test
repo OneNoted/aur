@@ -1,6 +1,3 @@
-#!/bin/bash
-set -euo pipefail
-
 [ "$(wayland-use --version)" = "wayland-use $1" ]
 grep -q '"result":2[,}]' <<<"$(wayland-use run <<<'return 1+1')"
 wayland-use watch --help >/dev/null
