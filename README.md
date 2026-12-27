@@ -28,6 +28,9 @@ package() {
 
 Leave out `pkgver`, `pkgrel` and the checksums. They are filled in from the newest release of the repository in `url`.
 
+In `depends`, list the programs it starts, such as `curl`, and the libraries it only loads while running, such as
+`vulkan-icd-loader`. If a library it links to is missing, the build stops and names it.
+
 Before anything is published, it is built and installed in a clean Arch system, where `example --version` has to print the new
 version. If the program can't do that, or you want to check more, put the commands in `packages/NAME/test`. They get the version
 as `$1`. Any other file in the folder is published with the recipe.
