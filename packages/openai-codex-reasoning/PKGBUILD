@@ -4,6 +4,8 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/openai/codex"
 license=('Apache-2.0')
 depends=(
+  'bzip2'
+  'libcap'
   'openssl'
   'gcc-libs'
   'glibc'
@@ -23,7 +25,7 @@ conflicts=(
   'openai-codex-reasoning-bin'
 )
 replaces=('openai-codex-reasoning-bin')
-options=('!lto')
+options=('!debug' '!lto')
 
 _source_dir='codex'
 source=(

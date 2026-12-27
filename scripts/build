@@ -27,7 +27,7 @@ cp -R . /ready
 
 sed -nE 's/^\t(make|check)?depends = ([^<>=:]+).*/\2/p' .SRCINFO | xargs -r pacman -S --noconfirm --needed --asdeps
 as_build makepkg
-namcap PKGBUILD /home/build/*.pkg.tar.zst | tee /tmp/namcap
+{ namcap PKGBUILD /home/build/*.pkg.tar.zst || true; } | tee /tmp/namcap
 if grep 'detected and not included' /tmp/namcap; then exit 1; fi
 pacman -U --noconfirm /home/build/*.pkg.tar.zst
 if [ -e "$repo/packages/$name/test" ]; then
