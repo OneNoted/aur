@@ -12,6 +12,7 @@ depends=(
   'libgcc'
   'libxcb'
   'libxkbcommon'
+  'openssl'
   'ttf-font'
   'vulkan-driver'
   'vulkan-icd-loader'
