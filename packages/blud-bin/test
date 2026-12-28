@@ -2,5 +2,5 @@
 desktop-file-validate /usr/share/applications/blud.desktop
 
 cd "$(mktemp -d)"
-BLUD_DEMO=1 blud --headless-render look.png --frames 8
+BLUD_DEMO=1 BLUD_PICTURE=look.png blud
 [ "$(stat -c %s look.png)" -gt 20000 ]
