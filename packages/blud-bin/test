@@ -1,4 +1,5 @@
 [ "$(blud --version)" = "blud $1" ]
+[ -x /usr/lib/blud/install.sh ]
 desktop-file-validate /usr/share/applications/blud.desktop
 
 cd "$(mktemp -d)"
